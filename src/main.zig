@@ -42,7 +42,6 @@ pub fn main() anyerror!void {
         }
 
         // Update
-        const screen = rl.Vector2{ .x = @floatFromInt(rl.getScreenWidth()), .y = @floatFromInt(rl.getScreenHeight()) };
         switch (state) {
             .GAME => {
                 new_state = game_state.update();
@@ -58,16 +57,6 @@ pub fn main() anyerror!void {
         }
         letterbox.stop_draw();
 
-        rl.beginDrawing();
-        rl.clearBackground(.black);
-        rl.drawTexturePro(
-            letterbox.get_render_texture().*,
-            letterbox.get_render_target(),
-            letterbox.get_render_size(screen),
-            rl.Vector2{ .x = 0.0, .y = 0.0 },
-            0.0,
-            .white,
-        );
-        rl.endDrawing();
+        letterbox.present();
     }
 }
