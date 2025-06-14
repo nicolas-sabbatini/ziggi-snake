@@ -73,7 +73,7 @@ pub fn get_render_size(screen: rl.Vector2) rl.Rectangle {
 }
 
 pub fn present() void {
-    const screen = rl.Vector2{ .x = @floatFromInt(rl.getScreenWidth()), .y = @floatFromInt(rl.getScreenHeight) };
+    const screen = rl.Vector2{ .x = @floatFromInt(rl.getScreenWidth()), .y = @floatFromInt(rl.getScreenHeight()) };
     rl.beginDrawing();
     rl.clearBackground(.black);
     rl.drawTexturePro(
