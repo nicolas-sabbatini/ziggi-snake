@@ -7,20 +7,20 @@ pub const Errors = error{
 };
 
 pub const Rig = struct {
-    back_render_target: rl.RenderTexture2D,
+    render_texture: rl.RenderTexture2D,
     size: rl.Vector2,
     name: []const u8,
 
     fn free(self: *Rig) void {
-        rl.unloadRenderTexture(self.back_render_target);
+        rl.unloadRenderTexture(self.render_texture);
     }
 
     pub fn set_filter(self: *Rig, filter: rl.TextureFilter) void {
-        rl.setTextureFilter(self.back_render_target.texture, filter);
+        rl.setTextureFilter(self.render_texture.texture, filter);
     }
 
     pub fn start_draw(self: *Rig) void {
-        rl.beginTextureMode(self.back_render_target);
+        rl.beginTextureMode(self.render_texture);
     }
 
     pub fn stop_draw(_: *Rig) void {
@@ -43,8 +43,8 @@ pub const Rig = struct {
         return virtual_mouse;
     }
 
-    pub fn get_render_texture(self: *Rig) rl.Texture {
-        return self.back_render_target.texture;
+    pub fn get_render_texture(self: *Rig) *rl.Texture {
+        return &self.render_texture.texture;
     }
 
     pub fn get_render_target(self: *Rig) rl.Rectangle {
@@ -53,6 +53,16 @@ pub const Rig = struct {
             .y = 0.0,
             .width = self.size.x,
             .height = -self.size.y,
+        };
+    }
+
+    pub fn get_render_size(self: *Rig, parent: rl.Vector2) rl.Rectangle {
+        const scale = self.calculate_scale(parent);
+        return rl.Rectangle{
+            .x = (parent.x - self.size.x * scale) * 0.5,
+            .y = (parent.y - self.size.y * scale) * 0.5,
+            .width = self.size.x * scale,
+            .height = self.size.y * scale,
         };
     }
 };
@@ -114,7 +124,7 @@ pub fn new_rig(size: rl.Vector2, name: []const u8) !*Rig {
     }
     // Insertamos
     memory[i] = MemoryType{ .rig = Rig{
-        .back_render_target = try rl.loadRenderTexture(@intFromFloat(size.x), @intFromFloat(size.y)),
+        .render_texture = try rl.loadRenderTexture(@intFromFloat(size.x), @intFromFloat(size.y)),
         .size = size,
         .name = name,
     } };

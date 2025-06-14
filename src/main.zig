@@ -24,29 +24,22 @@ pub fn main() anyerror!void {
     while (!rl.windowShouldClose()) {
         // Update
         //----------------------------------------------------------------------------------
-        const mouse = rl.getMousePosition();
         const screen = rl.Vector2{ .x = @floatFromInt(rl.getScreenWidth()), .y = @floatFromInt(rl.getScreenHeight()) };
-        _ = texture.calculate_mouse_position(screen, mouse);
-        const scale = texture.calculate_scale(screen);
         //----------------------------------------------------------------------------------
 
         // Draw
         //----------------------------------------------------------------------------------
         texture.start_draw();
-        rl.clearBackground(.black);
+        rl.clearBackground(.white);
+
         texture.stop_draw();
 
         rl.beginDrawing();
-        rl.clearBackground(.white);
+        rl.clearBackground(.black);
         rl.drawTexturePro(
-            texture.get_render_texture(),
+            texture.get_render_texture().*,
             texture.get_render_target(),
-            rl.Rectangle{
-                .x = (screen.x - texture.size.x * scale) * 0.5,
-                .y = (screen.y - texture.size.y * scale) * 0.5,
-                .width = texture.size.x * scale,
-                .height = texture.size.y * scale,
-            },
+            texture.get_render_size(screen),
             rl.Vector2{ .x = 0.0, .y = 0.0 },
             0.0,
             .white,
