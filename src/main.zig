@@ -12,13 +12,16 @@ pub fn main() anyerror!void {
         .window_resizable = true,
         .vsync_hint = true,
     });
-    rl.initWindow(c.SCREEN_WIDTH, c.SCREEN_HEIGHT, "Ziggi Snake");
+    rl.initWindow(c.SCREEN_WIDTH, c.SCREEN_HEIGHT, c.TITLE);
     rl.setWindowMinSize(c.SCREEN_WIDTH, c.SCREEN_HEIGHT);
     rl.setTargetFPS(60);
     rl.setExitKey(rl.KeyboardKey.null);
     defer rl.closeWindow();
 
-    try letterbox.setup(rl.Vector2{ .x = 800.0, .y = 600.0 });
+    try letterbox.setup(rl.Vector2{
+        .x = @floatFromInt(c.SCREEN_WIDTH),
+        .y = @floatFromInt(c.SCREEN_HEIGHT),
+    });
     letterbox.set_filter(rl.TextureFilter.bilinear);
     defer letterbox.free();
 

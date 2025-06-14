@@ -14,22 +14,41 @@ const Food = struct {
     y: usize,
 };
 
-var has_been_initialized: bool = false;
-var memory: []Snake = undefined;
+var arena: std.heap.ArenaAllocator = undefined;
+
+var snake: std.ArrayList(Snake) = undefined;
+var food: ?Food = null;
+const move_timer_base = 0.250;
+var move_timer = move_timer_base;
+
+const x_cels: usize = c.SCREEN_WIDTH / c.TILE_SIZE;
+const y_cels: usize = c.SCREEN_HEIGHT / c.TILE_SIZE;
 
 pub fn init() void {
-    has_been_initialized = true;
+    arena = std.heap.ArenaAllocator.init(c.ALLOCATOR);
+    snake = std.ArrayList(Snake).init(arena.allocator());
 }
 
 pub fn update() c.States {
-    std.debug.print("New number! {d}\n", .{dice_bag.d20(0, 1)});
     return c.States.GAME;
 }
 
 pub fn draw() void {
-    rl.clearBackground(.white);
+    rl.clearBackground(rl.Color.white);
+    for (0..x_cels) |x| {
+        for (0..y_cels) |y| {
+            rl.drawRectangle(
+                @intCast(x * c.TILE_SIZE + 2),
+                @intCast(y * c.TILE_SIZE + 2),
+                @intCast(c.TILE_SIZE - 4),
+                @intCast(c.TILE_SIZE - 4),
+                rl.Color.light_gray,
+            );
+        }
+    }
 }
 
 pub fn free() void {
-    has_been_initialized = true;
+    snake.deinit();
+    arena.deinit();
 }
