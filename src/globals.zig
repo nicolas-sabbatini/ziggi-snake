@@ -8,6 +8,12 @@ pub const SCREEN_HEIGHT = 600;
 
 pub const VERSION = "0.0.1";
 
+pub const States = enum {
+    EMPTY,
+    EXIT,
+    GAME,
+};
+
 test "Usless test" {
     std.debug.print("Usless test\n", .{});
     try std.testing.expect(SCREEN_WIDTH == 800);
