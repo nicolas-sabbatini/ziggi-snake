@@ -18,13 +18,11 @@ pub fn main() anyerror!void {
     rl.setExitKey(rl.KeyboardKey.null);
     defer rl.closeWindow();
 
-    try letterbox.setup(c.ALLOCATOR, 10);
+    try letterbox.setup(rl.Vector2{ .x = 800.0, .y = 600.0 });
+    letterbox.set_filter(rl.TextureFilter.bilinear);
     defer letterbox.free();
 
     dice_bag.init(0);
-
-    var texture = try letterbox.new_rig(rl.Vector2{ .x = 800.0, .y = 600.0 }, "main");
-    texture.set_filter(rl.TextureFilter.bilinear);
 
     var state = c.States.EMPTY;
     var new_state = c.States.GAME;
@@ -53,19 +51,19 @@ pub fn main() anyerror!void {
         }
 
         // Draw
-        texture.start_draw();
+        letterbox.start_draw();
         switch (state) {
             .GAME => game_state.draw(),
             else => {},
         }
-        texture.stop_draw();
+        letterbox.stop_draw();
 
         rl.beginDrawing();
         rl.clearBackground(.black);
         rl.drawTexturePro(
-            texture.get_render_texture().*,
-            texture.get_render_target(),
-            texture.get_render_size(screen),
+            letterbox.get_render_texture().*,
+            letterbox.get_render_target(),
+            letterbox.get_render_size(screen),
             rl.Vector2{ .x = 0.0, .y = 0.0 },
             0.0,
             .white,

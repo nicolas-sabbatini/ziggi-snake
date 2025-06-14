@@ -1,87 +1,13 @@
 const std = @import("std");
 const rl = @import("raylib");
 
-pub const Errors = error{
-    OutOfCapacity,
-    NoInitialization,
-};
-
-pub const Rig = struct {
-    render_texture: rl.RenderTexture2D,
-    size: rl.Vector2,
-    name: []const u8,
-
-    fn free(self: *Rig) void {
-        rl.unloadRenderTexture(self.render_texture);
-    }
-
-    pub fn set_filter(self: *Rig, filter: rl.TextureFilter) void {
-        rl.setTextureFilter(self.render_texture.texture, filter);
-    }
-
-    pub fn start_draw(self: *Rig) void {
-        rl.beginTextureMode(self.render_texture);
-    }
-
-    pub fn stop_draw(_: *Rig) void {
-        rl.endTextureMode();
-    }
-
-    pub fn calculate_scale(self: *Rig, parent: rl.Vector2) f32 {
-        return @min(parent.x / self.size.x, parent.y / self.size.y);
-    }
-
-    pub fn calculate_mouse_position(self: *Rig, parent: rl.Vector2, mouse: rl.Vector2) ?rl.Vector2 {
-        const scale = self.calculate_scale(parent);
-        const virtual_mouse = rl.Vector2{
-            .x = (mouse.x - (parent.x - (self.size.x * scale)) * 0.5) / scale,
-            .y = (mouse.y - (parent.y - (self.size.y * scale)) * 0.5) / scale,
-        };
-        if (virtual_mouse.x < 0.0 or virtual_mouse.x >= self.size.x or virtual_mouse.y < 0.0 or virtual_mouse.y >= self.size.y) {
-            return null;
-        }
-        return virtual_mouse;
-    }
-
-    pub fn get_render_texture(self: *Rig) *rl.Texture {
-        return &self.render_texture.texture;
-    }
-
-    pub fn get_render_target(self: *Rig) rl.Rectangle {
-        return rl.Rectangle{
-            .x = 0.0,
-            .y = 0.0,
-            .width = self.size.x,
-            .height = -self.size.y,
-        };
-    }
-
-    pub fn get_render_size(self: *Rig, parent: rl.Vector2) rl.Rectangle {
-        const scale = self.calculate_scale(parent);
-        return rl.Rectangle{
-            .x = (parent.x - self.size.x * scale) * 0.5,
-            .y = (parent.y - self.size.y * scale) * 0.5,
-            .width = self.size.x * scale,
-            .height = self.size.y * scale,
-        };
-    }
-};
-
-const MemoryType = union(enum) {
-    empty,
-    rig: Rig,
-};
-
-var arena: std.heap.ArenaAllocator = undefined;
-var memory: []MemoryType = undefined;
 var has_been_initialized: bool = false;
+var render_texture: rl.RenderTexture2D = undefined;
+var size: rl.Vector2 = undefined;
 
-pub fn setup(allocator: std.mem.Allocator, size: usize) !void {
-    arena = std.heap.ArenaAllocator.init(allocator);
-    memory = try arena.allocator().alloc(MemoryType, size);
-    for (memory) |*slot| {
-        slot.* = .empty;
-    }
+pub fn setup(virtual_size: rl.Vector2) !void {
+    render_texture = try rl.loadRenderTexture(@intFromFloat(virtual_size.x), @intFromFloat(virtual_size.y));
+    size = virtual_size;
     has_been_initialized = true;
 }
 
@@ -89,63 +15,74 @@ pub fn free() void {
     if (!has_been_initialized) {
         return;
     }
-    // Si no le digo que utilize object como puntero, sino no puedo mutar la variable
-    for (memory) |*object| {
-        // Destructuro object
-        switch (object.*) {
-            .empty => {},
-            // Y utilizo rig como puntero, para destructurarlo y mutarlo
-            .rig => |*rig| {
-                rig.*.free();
-                object.* = .empty;
-            },
-        }
-    }
-    arena.allocator().free(memory);
-    arena.deinit();
+    rl.unloadRenderTexture(render_texture);
     has_been_initialized = false;
 }
 
-pub fn new_rig(size: rl.Vector2, name: []const u8) !*Rig {
-    if (!has_been_initialized) {
-        return Errors.NoInitialization;
-    }
-    // Obtenemos el primer lugar vacío
-    var i: usize = 0;
-    while (i < memory.len) {
-        switch (memory[i]) {
-            .empty => break,
-            .rig => i += 1,
-        }
-    }
-    // Si no tenemos ninguno error, no podemos realocar ya que perderíamos todos los punteros
-    if (i >= memory.len) {
-        return Errors.OutOfCapacity;
-    }
-    // Insertamos
-    memory[i] = MemoryType{ .rig = Rig{
-        .render_texture = try rl.loadRenderTexture(@intFromFloat(size.x), @intFromFloat(size.y)),
-        .size = size,
-        .name = name,
-    } };
-    // Retornamos puntero
-    return &memory[i].rig;
+pub fn set_filter(filter: rl.TextureFilter) void {
+    rl.setTextureFilter(render_texture.texture, filter);
 }
 
-fn delete_rig_by_name(name: []const u8) !void {
-    if (!has_been_initialized) {
-        return Errors.NoInitialization;
+pub fn start_draw() void {
+    rl.beginTextureMode(render_texture);
+}
+
+pub fn stop_draw() void {
+    rl.endTextureMode();
+}
+
+pub fn calculate_scale(parent: rl.Vector2) f32 {
+    return @min(parent.x / size.x, parent.y / size.y);
+}
+
+pub fn calculate_mouse_position() ?rl.Vector2 {
+    const screen = rl.Vector2{ .x = @floatFromInt(rl.getScreenWidth()), .y = @floatFromInt(rl.getScreenHeight) };
+    const mouse = rl.getMousePosition();
+    const scale = calculate_scale(screen);
+    const virtual_mouse = rl.Vector2{
+        .x = (mouse.x - (screen.x - (size.x * scale)) * 0.5) / scale,
+        .y = (mouse.y - (screen.y - (size.y * scale)) * 0.5) / scale,
+    };
+    if (virtual_mouse.x < 0.0 or virtual_mouse.x >= size.x or virtual_mouse.y < 0.0 or virtual_mouse.y >= size.y) {
+        return null;
     }
-    for (memory) |*object| {
-        switch (object.*) {
-            .empty => {},
-            .rig => |*rig| {
-                if (std.mem.eql(u8, rig.name, name)) {
-                    rig.*.free();
-                    object.* = .empty;
-                    break;
-                }
-            },
-        }
-    }
+    return virtual_mouse;
+}
+
+pub fn get_render_texture() *rl.Texture {
+    return &render_texture.texture;
+}
+
+pub fn get_render_target() rl.Rectangle {
+    return rl.Rectangle{
+        .x = 0.0,
+        .y = 0.0,
+        .width = size.x,
+        .height = -size.y,
+    };
+}
+
+pub fn get_render_size(screen: rl.Vector2) rl.Rectangle {
+    const scale = calculate_scale(screen);
+    return rl.Rectangle{
+        .x = (screen.x - size.x * scale) * 0.5,
+        .y = (screen.y - size.y * scale) * 0.5,
+        .width = size.x * scale,
+        .height = size.y * scale,
+    };
+}
+
+pub fn present() void {
+    const screen = rl.Vector2{ .x = @floatFromInt(rl.getScreenWidth()), .y = @floatFromInt(rl.getScreenHeight) };
+    rl.beginDrawing();
+    rl.clearBackground(.black);
+    rl.drawTexturePro(
+        render_texture.texture,
+        get_render_target(),
+        get_render_size(screen),
+        rl.Vector2{ .x = 0.0, .y = 0.0 },
+        0.0,
+        .white,
+    );
+    rl.endDrawing();
 }
