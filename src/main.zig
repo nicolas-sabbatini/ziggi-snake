@@ -33,13 +33,16 @@ pub fn main() anyerror!void {
     while (!rl.windowShouldClose() and state != c.States.EXIT) {
         // Check state change
         if (state != new_state) {
+            // Free old state
             switch (state) {
                 .GAME => game_state.free(),
                 else => {},
             }
             state = new_state;
+            // Init new state
             switch (state) {
                 .GAME => game_state.init(),
+                .EXIT => break,
                 else => {},
             }
         }
