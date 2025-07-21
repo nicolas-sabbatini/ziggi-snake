@@ -16,10 +16,3 @@ pub const States = enum {
     EXIT,
     GAME,
 };
-
-test "Usless test" {
-    std.debug.print("Usless test\n", .{});
-    try std.testing.expect(SCREEN_WIDTH == 800);
-    try std.testing.expect(SCREEN_HEIGHT == 600);
-    std.debug.print("Usless test is OK\n", .{});
-}
