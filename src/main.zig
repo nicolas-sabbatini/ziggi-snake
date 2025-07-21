@@ -1,36 +1,35 @@
 const std = @import("std");
 const rl = @import("raylib");
-const c = @import("globals.zig");
+const g = @import("globals.zig");
 const letterbox = @import("letterbox.zig");
 const dice_bag = @import("dice_bag.zig");
-
 const game_state = @import("game_state.zig");
 
+var state = g.States.EMPTY;
+var new_state = g.States.GAME;
+
 pub fn main() anyerror!void {
-    // Initialization
+    // Initialization RL
     rl.setConfigFlags(rl.ConfigFlags{
         .window_resizable = true,
         .vsync_hint = true,
     });
-    rl.initWindow(c.SCREEN_WIDTH, c.SCREEN_HEIGHT, c.TITLE);
-    rl.setWindowMinSize(c.SCREEN_WIDTH, c.SCREEN_HEIGHT);
+    rl.initWindow(g.SCREEN_WIDTH, g.SCREEN_HEIGHT, g.TITLE);
+    rl.setWindowMinSize(g.SCREEN_WIDTH, g.SCREEN_HEIGHT);
     rl.setTargetFPS(60);
     rl.setExitKey(rl.KeyboardKey.null);
     defer rl.closeWindow();
-
+    // Initialization letterbox
     try letterbox.setup(rl.Vector2{
-        .x = @floatFromInt(c.SCREEN_WIDTH),
-        .y = @floatFromInt(c.SCREEN_HEIGHT),
-    });
-    letterbox.set_filter(rl.TextureFilter.bilinear);
+        .x = @floatFromInt(g.SCREEN_WIDTH),
+        .y = @floatFromInt(g.SCREEN_HEIGHT),
+    }, g.ALLOCATOR);
+    letterbox.set_texture_filter(rl.TextureFilter.bilinear);
     defer letterbox.free();
-
+    // Initialization dice bag
     dice_bag.init(0);
-
-    var state = c.States.EMPTY;
-    var new_state = c.States.GAME;
     // Main loop
-    while (!rl.windowShouldClose() and state != c.States.EXIT) {
+    while (true) {
         // Check state change
         if (state != new_state) {
             // Free old state
@@ -46,7 +45,6 @@ pub fn main() anyerror!void {
                 else => {},
             }
         }
-
         // Update
         switch (state) {
             .GAME => {
@@ -54,7 +52,10 @@ pub fn main() anyerror!void {
             },
             else => {},
         }
-
+        // We have to close the app
+        if (rl.windowShouldClose()) {
+            new_state = .EXIT;
+        }
         // Draw
         letterbox.start_draw();
         switch (state) {
@@ -62,7 +63,11 @@ pub fn main() anyerror!void {
             else => {},
         }
         letterbox.stop_draw();
-
         letterbox.present();
     }
+}
+
+// Load all test
+test {
+    @import("std").testing.refAllDecls(@This());
 }
