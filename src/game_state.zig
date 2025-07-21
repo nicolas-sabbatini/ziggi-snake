@@ -24,10 +24,10 @@ var arena: std.heap.ArenaAllocator = undefined;
 
 var snake: std.ArrayList(Position) = undefined;
 var food: ?Position = null;
-const move_timer_limit: f32 = 0.250;
+const move_timer_limit: f32 = 0.350;
 var move_timer: f32 = 0.0;
 var looking: Looking = Looking.UP;
-var command_limit: f32 = 0.400;
+var command_limit: f32 = move_timer_limit * 1.75;
 var command_list: std.ArrayList(Command) = undefined;
 
 const x_cels: isize = @intCast(c.SCREEN_WIDTH / c.TILE_SIZE);
@@ -96,9 +96,22 @@ pub fn update() c.States {
     }
 
     if (food == null) {
+        var x: isize = undefined;
+        var y: isize = undefined;
+        var can_spawn = false;
+        reroll: while (!can_spawn) {
+            x = dice_bag.unknown_dice(0, x_cels - 1, 0, 1);
+            y = dice_bag.unknown_dice(0, y_cels - 1, 0, 1);
+            for (snake.items) |body| {
+                if (body.x == x and body.y == y) {
+                    continue :reroll;
+                }
+            }
+            can_spawn = true;
+        }
         food = Position{
-            .x = dice_bag.unknown_dice(0, x_cels - 1, 0, 1),
-            .y = dice_bag.unknown_dice(0, y_cels - 1, 0, 1),
+            .x = x,
+            .y = y,
         };
     }
 
@@ -112,6 +125,7 @@ pub fn update() c.States {
         food = null;
         snake.append(snake.getLast()) catch unreachable;
     }
+
     return c.States.GAME;
 }
 
