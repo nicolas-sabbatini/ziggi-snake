@@ -42,7 +42,7 @@ pub fn build(b: *std.Build) !void {
     } else {
         // Build module
         const exe_mod = b.createModule(.{
-            .root_source_file = b.path("src/main.zig"),
+            .root_source_file = b.path("src/main_2.zig"),
             .target = target,
             .optimize = optimize,
         });
